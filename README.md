@@ -102,3 +102,8 @@ in the CLI.
 
 Agent container: 2 CPUs, 4 GB RAM, 10 GB storage. World: 2 GB RAM. Agent time limit: 60 minutes
 per task.
+
+## Licence
+
+The tasks, criteria and world data are released under CC BY 4.0 (`LICENSE`). Northwind Cyber
+Limited, Mersey Angel and everyone in them are fictional.
