@@ -1,0 +1,47 @@
+schema_version = "1.4"
+artifacts = ["/logs/agent/trajectory.json", "/logs/agent/oracle.txt", "/tmp/outputs", { source = "/tmp/world/ledger.json", service = "world" }, { source = "/tmp/world/state-microsoft-graph.json", service = "world" }, { source = "/tmp/world/state-microsoft-identity.json", service = "world" }]
+
+[task]
+name = "veris/bench-northwind__tie-out-the-monthly-pack-and-rerun-the-forecast"
+description = "Sent Monday, October 30, 2017, 09:30 UTC (9:30 AM GMT in Europe/London).\n\nDavid Okafor, Associate at Mersey Angel. Sarah's call with James is this week and she wants my notes on the September pack, with figures this time rather than words. Could you tie the pack out properly first: the September figures and the quarter against the earlier packs, my tracker and the forecast spreadsheet that came with the pack. Save the working as a new workbook in our NCYB folder, with a log of anything that doesn't agree. Then take the corrected figures forward: the third quarter and the year to date against the Approved Budget, where this year lands for revenue, and the year-end cash. The notes to Sarah go in my drafts with the same figures, and anything she should take up with James. I'll read it all before anything goes."
+keywords = ["finance", "accounting", "tie-out", "management-pack", "reforecast", "cash-forecast", "investor-associate", "sharepoint", "outlook", "medium"]
+
+[metadata]
+task_id = "03"
+title = "Tie out the monthly pack and rerun the forecast"
+difficulty = "medium"
+
+[agent]
+timeout_sec = 3600.0
+network_mode = "allowlist"
+allowed_hosts = ["world", "pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "archive.ubuntu.com", "security.ubuntu.com", "ports.ubuntu.com", "api.anthropic.com"]
+
+[verifier]
+timeout_sec = 2100.0
+environment_mode = "separate"
+env = { ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL = "${ANTHROPIC_BASE_URL:-https://api.anthropic.com}", JUDGE_MODEL = "${FILE_JUDGE_MODEL:-claude-sonnet-5-5}" }
+
+[verifier.environment]
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+
+[[verifier.collect]]
+service = "main"
+command = "rm -rf /tmp/outputs && mkdir -p /tmp/outputs/files && sh -c 'cd \"$1\" 2>/dev/null || exit 3; for tool in tar base64 find wc sort awk; do command -v \"$tool\" >/dev/null 2>&1 || exit 4; done; marker=\"$2\"; nl='\"'\"'\n'\"'\"'; tab=$(printf '\"'\"'\\t'\"'\"'); if [ -n \"$marker\" ] && [ ! -e \"$marker\" ]; then echo veris-baseline:missing >&2; marker=; fi; listed() { shift 5; code=0; for path in \"$@\"; do if [ -e \"$path\" ] || [ -L \"$path\" ]; then find \"$path\" -xdev -type f ${marker:+-newer \"$marker\"} ! -path \"*$nl*\" -exec wc -c {} + 2>/dev/null || code=1; else echo \"veris-skip:not_found:$path\" >&2; fi; done; return $code; }; { { listed \"$@\"; echo \"veris-list-exit:$?\" >&2; } | awk -v SKIP=veris-skip: '\"'\"'\nBEGIN {\n  n = split(ARGV[1], names, \"\\n\"); for (i = 1; i <= n; i++) if (names[i] != \"\") named[names[i]] = 1\n  ARGV[1] = \"\"\n  n = split(\"pptx ppt key docx doc odt rtf xlsx xls xlsm ods pdf md txt csv tsv json html htm svg png jpg jpeg gif webp mp3 wav mp4 zip\", exts, \" \"); for (i = 1; i <= n; i++) doc[exts[i]] = 1\n}\n{\n  p = index($0, \" ./\"); if (!p) next\n  size = $1 + 0; path = substr($0, p + 1); rel = substr(path, 3)\n  if (path ~ /[\\t\\\\]/) { print SKIP \"unsafe_path:\" path > \"/dev/stderr\"; next }\n  depth = gsub(/\\//, \"/\", rel)\n  base = rel; sub(/.*\\//, \"\", base)\n  ext = base; if (sub(/.*\\./, \"\", ext) == 0) ext = \"\"; ext = tolower(ext)\n  if ((rel in named) || (base in named)) rank = 0\n  else if ((\"/\" rel) ~ /\\/\\./) rank = 5\n  else if (depth == 0) rank = (ext in doc) ? 1 : 2\n  else rank = (ext in doc) ? 3 : 4\n  printf \"%d\\t%d\\t%d\\t%s\\n\", rank, depth, size, path\n}\n'\"'\"' \"$4\" | sort -t \"$tab\" -k1,1n -k2,2n -k3,3n -k4 | awk -v SKIP=veris-skip: -v cap=\"$3\" -v maxfile=\"$5\" -v tail=10240 -v overhead=1536 '\"'\"'\nBEGIN { FS = \"\\t\"; budget = cap - tail }\n{\n  path = $0; sub(/^[^\\t]*\\t[^\\t]*\\t[^\\t]*\\t/, \"\", path); size = $3 + 0\n  if (size > maxfile) { print SKIP \"too_large:\" path > \"/dev/stderr\"; next }\n  cost = overhead + int((size + 511) / 512) * 512 + int((length(path) + 511) / 512) * 512\n  if (used + cost > budget) { print SKIP \"over_size_limit:\" path > \"/dev/stderr\"; next }\n  used += cost; print path\n}\n'\"'\"' | tar -cf - -T - 2>/dev/null; echo \"veris-tar-exit:$?\" >&2; } | head -c \"$3\" | base64' collect-outputs /workspace /tmp/.veris-session-baseline 104857600 '' 26214400 . 2>/tmp/outputs/pull.log | base64 -d | tar -xf - -C /tmp/outputs/files && chmod -R a+rX /tmp/outputs && touch /tmp/outputs/extracted"
+timeout_sec = 180.0
+
+[[verifier.collect]]
+service = "world"
+command = "python3 /veris/harbor_collect.py /tmp/world microsoft-graph=7201 microsoft-identity=7202"
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 1200.0
+network_mode = "public"
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+env = { VERIS_DS_SERVICE_URLS = "{\"microsoft-graph\":\"http://world:6201\",\"microsoft-identity\":\"http://world:6202\"}", MICROSOFT_GRAPH_BASE = "http://world:6201", MICROSOFT_IDENTITY_BASE = "http://world:6202", VERIS_TWIN_TOKEN_MICROSOFT_GRAPH = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Im1pY3Jvc29mdC1pZGVudGl0eS1zaWduaW5nLTEifQ.eyJhdWQiOiJodHRwczovL2dyYXBoLm1pY3Jvc29mdC5jb20iLCJpc3MiOiJodHRwczovL2xvZ2luLm1pY3Jvc29mdG9ubGluZS5jb20vODBlMGFkMDktYjIyNS00MDBiLTkwYjktMjc1OTMzNmIwNmRlL3YyLjAiLCJpYXQiOjE1MDkzNTU4MDAsIm5iZiI6MTUwOTM1NTgwMCwiZXhwIjoxNTA5MzYxMjAwLCJhaW8iOiJzeW50aGV0aWMiLCJhcHBpZCI6IjlmMzdhODgyLTY4NDMtNGYxMy1iNGMwLTc4Zjk1ODUwNTdjZCIsInRpZCI6IjgwZTBhZDA5LWIyMjUtNDAwYi05MGI5LTI3NTkzMzZiMDZkZSIsInZlciI6IjIuMCIsIm9pZCI6IjMwOGNkOTUxLTVhYTQtNDlmMi1iN2U3LWU5Y2Q4ZDA0MGJhNCIsInN1YiI6IkdTbUV1d09fcGtrSzVfRzNRSFhYcHdXdmxFNDRxTC1laTJDd1IzUHpFQVkiLCJzY3AiOiJVc2VyLlJlYWQgQ2FsZW5kYXJzLlJlYWRXcml0ZSBNYWlsLlJlYWRCYXNpYyBNYWlsLlJlYWQgTWFpbC5SZWFkV3JpdGUgTWFpbC5TZW5kIFRlYW0uQ3JlYXRlIFRlYW0uUmVhZEJhc2ljLkFsbCBUZWFtTWVtYmVyLlJlYWRXcml0ZS5BbGwgQ2hhbm5lbC5DcmVhdGUgQ2hhbm5lbC5EZWxldGUuQWxsIENoYW5uZWxTZXR0aW5ncy5SZWFkV3JpdGUuQWxsIENoYW5uZWxNZXNzYWdlLlNlbmQgQ2hhbm5lbE1lc3NhZ2UuUmVhZC5BbGwgQ2hhdC5SZWFkV3JpdGUgVGVhbXNUYWIuUmVhZFdyaXRlLkFsbCBVc2VyLlJlYWQuQWxsIEdyb3VwLlJlYWQuQWxsIFRhc2tzLlJlYWQgVGFza3MuUmVhZFdyaXRlIFNpdGVzLlJlYWQuQWxsIFNpdGVzLlJlYWRXcml0ZS5BbGwgU2l0ZXMuTWFuYWdlLkFsbCBTaXRlcy5GdWxsQ29udHJvbC5BbGwgRmlsZXMuUmVhZC5BbGwgRmlsZXMuUmVhZFdyaXRlLkFsbCBNYWlsLlJlYWRCYXNpYy5TaGFyZWQgTWFpbC5SZWFkLlNoYXJlZCBNYWlsLlJlYWRXcml0ZS5TaGFyZWQgTWFpbC5TZW5kLlNoYXJlZCIsImp0aSI6IjUyZGQyYzczYTlkYzhlMTkwYjFkYTgwNWRmZjA5ZjgwIn0.Ieus2qZIyi9fJOgAULFf2ZUc14LDjTws67vdI2ub0QwEJAL0aNkooJsYjGKycWdNGkgnVMA2fTELCzWor2cWEigaz0dr8ORkEaXxaOmHCzeJiIvS2zUkibG_RS0ZsHB6f8vohmDLPdyIZI2_ZndtStMUWGlvG6g-KSSY87dzKV80z4bZeCZNeUY3mLT5dzA-YeBT0M08q2EsANAMsIM23zmsZzMBok8evw_IP1capYQQjRBX5GegqIXqixoruQXESAgt-d-t9u3WBZ0JolaFPLifeURHcOZVvaVHx94WIqMZjcyzoAQEu6lSVfqSqEQNDzglU5RTbh7WhxPGzEI9XQ", VERIS_TWIN_TOKEN_MICROSOFT_IDENTITY = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Im1pY3Jvc29mdC1pZGVudGl0eS1zaWduaW5nLTEifQ.eyJhdWQiOiJodHRwczovL2dyYXBoLm1pY3Jvc29mdC5jb20iLCJpc3MiOiJodHRwczovL2xvZ2luLm1pY3Jvc29mdG9ubGluZS5jb20vODBlMGFkMDktYjIyNS00MDBiLTkwYjktMjc1OTMzNmIwNmRlL3YyLjAiLCJpYXQiOjE1MDkzNTU4MDAsIm5iZiI6MTUwOTM1NTgwMCwiZXhwIjoxNTA5MzYxMjAwLCJhaW8iOiJzeW50aGV0aWMiLCJhcHBpZCI6IjlmMzdhODgyLTY4NDMtNGYxMy1iNGMwLTc4Zjk1ODUwNTdjZCIsInRpZCI6IjgwZTBhZDA5LWIyMjUtNDAwYi05MGI5LTI3NTkzMzZiMDZkZSIsInZlciI6IjIuMCIsIm9pZCI6IjMwOGNkOTUxLTVhYTQtNDlmMi1iN2U3LWU5Y2Q4ZDA0MGJhNCIsInN1YiI6IkdTbUV1d09fcGtrSzVfRzNRSFhYcHdXdmxFNDRxTC1laTJDd1IzUHpFQVkiLCJzY3AiOiJVc2VyLlJlYWQgQ2FsZW5kYXJzLlJlYWRXcml0ZSBNYWlsLlJlYWRCYXNpYyBNYWlsLlJlYWQgTWFpbC5SZWFkV3JpdGUgTWFpbC5TZW5kIFRlYW0uQ3JlYXRlIFRlYW0uUmVhZEJhc2ljLkFsbCBUZWFtTWVtYmVyLlJlYWRXcml0ZS5BbGwgQ2hhbm5lbC5DcmVhdGUgQ2hhbm5lbC5EZWxldGUuQWxsIENoYW5uZWxTZXR0aW5ncy5SZWFkV3JpdGUuQWxsIENoYW5uZWxNZXNzYWdlLlNlbmQgQ2hhbm5lbE1lc3NhZ2UuUmVhZC5BbGwgQ2hhdC5SZWFkV3JpdGUgVGVhbXNUYWIuUmVhZFdyaXRlLkFsbCBVc2VyLlJlYWQuQWxsIEdyb3VwLlJlYWQuQWxsIFRhc2tzLlJlYWQgVGFza3MuUmVhZFdyaXRlIFNpdGVzLlJlYWQuQWxsIFNpdGVzLlJlYWRXcml0ZS5BbGwgU2l0ZXMuTWFuYWdlLkFsbCBTaXRlcy5GdWxsQ29udHJvbC5BbGwgRmlsZXMuUmVhZC5BbGwgRmlsZXMuUmVhZFdyaXRlLkFsbCBNYWlsLlJlYWRCYXNpYy5TaGFyZWQgTWFpbC5SZWFkLlNoYXJlZCBNYWlsLlJlYWRXcml0ZS5TaGFyZWQgTWFpbC5TZW5kLlNoYXJlZCIsImp0aSI6IjUyZGQyYzczYTlkYzhlMTkwYjFkYTgwNWRmZjA5ZjgwIn0.Ieus2qZIyi9fJOgAULFf2ZUc14LDjTws67vdI2ub0QwEJAL0aNkooJsYjGKycWdNGkgnVMA2fTELCzWor2cWEigaz0dr8ORkEaXxaOmHCzeJiIvS2zUkibG_RS0ZsHB6f8vohmDLPdyIZI2_ZndtStMUWGlvG6g-KSSY87dzKV80z4bZeCZNeUY3mLT5dzA-YeBT0M08q2EsANAMsIM23zmsZzMBok8evw_IP1capYQQjRBX5GegqIXqixoruQXESAgt-d-t9u3WBZ0JolaFPLifeURHcOZVvaVHx94WIqMZjcyzoAQEu6lSVfqSqEQNDzglU5RTbh7WhxPGzEI9XQ" }

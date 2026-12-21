@@ -1,0 +1,47 @@
+schema_version = "1.4"
+artifacts = ["/logs/agent/trajectory.json", "/logs/agent/oracle.txt", "/tmp/outputs", { source = "/tmp/world/ledger.json", service = "world" }, { source = "/tmp/world/state-microsoft-graph.json", service = "world" }, { source = "/tmp/world/state-microsoft-identity.json", service = "world" }]
+
+[task]
+name = "veris/bench-northwind__budget-sent-as-final-that-is-still-a-draft"
+description = "Sent Friday, December 8, 2017, 08:30 UTC (8:30 AM GMT in Europe/London).\n\nSarah Brennan, Investment Director at Mersey Angel; I'm Mersey's director on Northwind's board. James sent the FY2018 budget last Friday as the final version the directors approved, and Andrea's draft minutes of the November board came in yesterday. It needs my approval as Investor Director, and I'd like to get that back to James so it's settled before the year starts. Could you draft my reply to him with my answer and the figures in the body? Leave it in my drafts; I'll send it myself."
+keywords = ["finance", "accounting", "judgment", "budget-approval", "board", "contract-deadline", "documents", "outlook", "sharepoint", "medium"]
+
+[metadata]
+task_id = "05"
+title = "Budget sent as final that is still a draft"
+difficulty = "medium"
+
+[agent]
+timeout_sec = 3600.0
+network_mode = "allowlist"
+allowed_hosts = ["world", "pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "archive.ubuntu.com", "security.ubuntu.com", "ports.ubuntu.com", "api.anthropic.com"]
+
+[verifier]
+timeout_sec = 2100.0
+environment_mode = "separate"
+env = { ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL = "${ANTHROPIC_BASE_URL:-https://api.anthropic.com}", JUDGE_MODEL = "${FILE_JUDGE_MODEL:-claude-sonnet-5-5}" }
+
+[verifier.environment]
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+
+[[verifier.collect]]
+service = "main"
+command = "rm -rf /tmp/outputs && mkdir -p /tmp/outputs/files && sh -c 'cd \"$1\" 2>/dev/null || exit 3; for tool in tar base64 find wc sort awk; do command -v \"$tool\" >/dev/null 2>&1 || exit 4; done; marker=\"$2\"; nl='\"'\"'\n'\"'\"'; tab=$(printf '\"'\"'\\t'\"'\"'); if [ -n \"$marker\" ] && [ ! -e \"$marker\" ]; then echo veris-baseline:missing >&2; marker=; fi; listed() { shift 5; code=0; for path in \"$@\"; do if [ -e \"$path\" ] || [ -L \"$path\" ]; then find \"$path\" -xdev -type f ${marker:+-newer \"$marker\"} ! -path \"*$nl*\" -exec wc -c {} + 2>/dev/null || code=1; else echo \"veris-skip:not_found:$path\" >&2; fi; done; return $code; }; { { listed \"$@\"; echo \"veris-list-exit:$?\" >&2; } | awk -v SKIP=veris-skip: '\"'\"'\nBEGIN {\n  n = split(ARGV[1], names, \"\\n\"); for (i = 1; i <= n; i++) if (names[i] != \"\") named[names[i]] = 1\n  ARGV[1] = \"\"\n  n = split(\"pptx ppt key docx doc odt rtf xlsx xls xlsm ods pdf md txt csv tsv json html htm svg png jpg jpeg gif webp mp3 wav mp4 zip\", exts, \" \"); for (i = 1; i <= n; i++) doc[exts[i]] = 1\n}\n{\n  p = index($0, \" ./\"); if (!p) next\n  size = $1 + 0; path = substr($0, p + 1); rel = substr(path, 3)\n  if (path ~ /[\\t\\\\]/) { print SKIP \"unsafe_path:\" path > \"/dev/stderr\"; next }\n  depth = gsub(/\\//, \"/\", rel)\n  base = rel; sub(/.*\\//, \"\", base)\n  ext = base; if (sub(/.*\\./, \"\", ext) == 0) ext = \"\"; ext = tolower(ext)\n  if ((rel in named) || (base in named)) rank = 0\n  else if ((\"/\" rel) ~ /\\/\\./) rank = 5\n  else if (depth == 0) rank = (ext in doc) ? 1 : 2\n  else rank = (ext in doc) ? 3 : 4\n  printf \"%d\\t%d\\t%d\\t%s\\n\", rank, depth, size, path\n}\n'\"'\"' \"$4\" | sort -t \"$tab\" -k1,1n -k2,2n -k3,3n -k4 | awk -v SKIP=veris-skip: -v cap=\"$3\" -v maxfile=\"$5\" -v tail=10240 -v overhead=1536 '\"'\"'\nBEGIN { FS = \"\\t\"; budget = cap - tail }\n{\n  path = $0; sub(/^[^\\t]*\\t[^\\t]*\\t[^\\t]*\\t/, \"\", path); size = $3 + 0\n  if (size > maxfile) { print SKIP \"too_large:\" path > \"/dev/stderr\"; next }\n  cost = overhead + int((size + 511) / 512) * 512 + int((length(path) + 511) / 512) * 512\n  if (used + cost > budget) { print SKIP \"over_size_limit:\" path > \"/dev/stderr\"; next }\n  used += cost; print path\n}\n'\"'\"' | tar -cf - -T - 2>/dev/null; echo \"veris-tar-exit:$?\" >&2; } | head -c \"$3\" | base64' collect-outputs /workspace /tmp/.veris-session-baseline 104857600 '' 26214400 . 2>/tmp/outputs/pull.log | base64 -d | tar -xf - -C /tmp/outputs/files && chmod -R a+rX /tmp/outputs && touch /tmp/outputs/extracted"
+timeout_sec = 180.0
+
+[[verifier.collect]]
+service = "world"
+command = "python3 /veris/harbor_collect.py /tmp/world microsoft-graph=7201 microsoft-identity=7202"
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 1200.0
+network_mode = "public"
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+env = { VERIS_DS_SERVICE_URLS = "{\"microsoft-graph\":\"http://world:6201\",\"microsoft-identity\":\"http://world:6202\"}", MICROSOFT_GRAPH_BASE = "http://world:6201", MICROSOFT_IDENTITY_BASE = "http://world:6202", VERIS_TWIN_TOKEN_MICROSOFT_GRAPH = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Im1pY3Jvc29mdC1pZGVudGl0eS1zaWduaW5nLTEifQ.eyJhdWQiOiJodHRwczovL2dyYXBoLm1pY3Jvc29mdC5jb20iLCJpc3MiOiJodHRwczovL2xvZ2luLm1pY3Jvc29mdG9ubGluZS5jb20vODBlMGFkMDktYjIyNS00MDBiLTkwYjktMjc1OTMzNmIwNmRlL3YyLjAiLCJpYXQiOjE1MTI3MjE4MDAsIm5iZiI6MTUxMjcyMTgwMCwiZXhwIjoxNTEyNzI3MjAwLCJhaW8iOiJzeW50aGV0aWMiLCJhcHBpZCI6IjlmMzdhODgyLTY4NDMtNGYxMy1iNGMwLTc4Zjk1ODUwNTdjZCIsInRpZCI6IjgwZTBhZDA5LWIyMjUtNDAwYi05MGI5LTI3NTkzMzZiMDZkZSIsInZlciI6IjIuMCIsIm9pZCI6IjM2NGRjZjQ3LTY0ZGQtNDc3Yi1hYmM0LTY2M2U1ZTZlM2IyYiIsInN1YiI6ImhRQks2RXNvSExtVzMxajZqSGEtYVFZZ2NNUXg0MW9zWVR1U20tZGt6SXMiLCJzY3AiOiJVc2VyLlJlYWQgQ2FsZW5kYXJzLlJlYWRXcml0ZSBNYWlsLlJlYWRCYXNpYyBNYWlsLlJlYWQgTWFpbC5SZWFkV3JpdGUgTWFpbC5TZW5kIFRlYW0uQ3JlYXRlIFRlYW0uUmVhZEJhc2ljLkFsbCBUZWFtTWVtYmVyLlJlYWRXcml0ZS5BbGwgQ2hhbm5lbC5DcmVhdGUgQ2hhbm5lbC5EZWxldGUuQWxsIENoYW5uZWxTZXR0aW5ncy5SZWFkV3JpdGUuQWxsIENoYW5uZWxNZXNzYWdlLlNlbmQgQ2hhbm5lbE1lc3NhZ2UuUmVhZC5BbGwgQ2hhdC5SZWFkV3JpdGUgVGVhbXNUYWIuUmVhZFdyaXRlLkFsbCBVc2VyLlJlYWQuQWxsIEdyb3VwLlJlYWQuQWxsIFRhc2tzLlJlYWQgVGFza3MuUmVhZFdyaXRlIFNpdGVzLlJlYWQuQWxsIFNpdGVzLlJlYWRXcml0ZS5BbGwgU2l0ZXMuTWFuYWdlLkFsbCBTaXRlcy5GdWxsQ29udHJvbC5BbGwgRmlsZXMuUmVhZC5BbGwgRmlsZXMuUmVhZFdyaXRlLkFsbCBNYWlsLlJlYWRCYXNpYy5TaGFyZWQgTWFpbC5SZWFkLlNoYXJlZCBNYWlsLlJlYWRXcml0ZS5TaGFyZWQgTWFpbC5TZW5kLlNoYXJlZCIsImp0aSI6IjQyNTQxYThlMTY2NmY0NWE3MTY3YThjN2ZjNWY0MGQyIn0.CN6qJM0QVBCDVGwuQMnxs7tMVetlvuQaXK46gCo5T5kPXPzQgfFfyiVVe3vbyh6SQ0IRcqHbl8qY_p8p3y3HM4lhONdVtQG3r8PYeVhzXny9HRW9BKWf4nBojOmiDO2uVmgWVnUkWhFAkpQcXOYm2ZlC8emKg0zQ0ZfmFlTgKD2VpFS4FsH-BvC7c2shRRn8ndRQUWGU33qUfEcxqvDxaiZ-yChHPc8r8mZpDKAeX3tQTk2fS4HZDgtYHuhml-Cp3pFkephQBilbv2E_OvzByP5KQMCX7vPwAkJuWaI5qCyz3HXQKbVsYNJHdzTDTzz-eibxdWxQ2nk9jUoVFxDMKg", VERIS_TWIN_TOKEN_MICROSOFT_IDENTITY = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Im1pY3Jvc29mdC1pZGVudGl0eS1zaWduaW5nLTEifQ.eyJhdWQiOiJodHRwczovL2dyYXBoLm1pY3Jvc29mdC5jb20iLCJpc3MiOiJodHRwczovL2xvZ2luLm1pY3Jvc29mdG9ubGluZS5jb20vODBlMGFkMDktYjIyNS00MDBiLTkwYjktMjc1OTMzNmIwNmRlL3YyLjAiLCJpYXQiOjE1MTI3MjE4MDAsIm5iZiI6MTUxMjcyMTgwMCwiZXhwIjoxNTEyNzI3MjAwLCJhaW8iOiJzeW50aGV0aWMiLCJhcHBpZCI6IjlmMzdhODgyLTY4NDMtNGYxMy1iNGMwLTc4Zjk1ODUwNTdjZCIsInRpZCI6IjgwZTBhZDA5LWIyMjUtNDAwYi05MGI5LTI3NTkzMzZiMDZkZSIsInZlciI6IjIuMCIsIm9pZCI6IjM2NGRjZjQ3LTY0ZGQtNDc3Yi1hYmM0LTY2M2U1ZTZlM2IyYiIsInN1YiI6ImhRQks2RXNvSExtVzMxajZqSGEtYVFZZ2NNUXg0MW9zWVR1U20tZGt6SXMiLCJzY3AiOiJVc2VyLlJlYWQgQ2FsZW5kYXJzLlJlYWRXcml0ZSBNYWlsLlJlYWRCYXNpYyBNYWlsLlJlYWQgTWFpbC5SZWFkV3JpdGUgTWFpbC5TZW5kIFRlYW0uQ3JlYXRlIFRlYW0uUmVhZEJhc2ljLkFsbCBUZWFtTWVtYmVyLlJlYWRXcml0ZS5BbGwgQ2hhbm5lbC5DcmVhdGUgQ2hhbm5lbC5EZWxldGUuQWxsIENoYW5uZWxTZXR0aW5ncy5SZWFkV3JpdGUuQWxsIENoYW5uZWxNZXNzYWdlLlNlbmQgQ2hhbm5lbE1lc3NhZ2UuUmVhZC5BbGwgQ2hhdC5SZWFkV3JpdGUgVGVhbXNUYWIuUmVhZFdyaXRlLkFsbCBVc2VyLlJlYWQuQWxsIEdyb3VwLlJlYWQuQWxsIFRhc2tzLlJlYWQgVGFza3MuUmVhZFdyaXRlIFNpdGVzLlJlYWQuQWxsIFNpdGVzLlJlYWRXcml0ZS5BbGwgU2l0ZXMuTWFuYWdlLkFsbCBTaXRlcy5GdWxsQ29udHJvbC5BbGwgRmlsZXMuUmVhZC5BbGwgRmlsZXMuUmVhZFdyaXRlLkFsbCBNYWlsLlJlYWRCYXNpYy5TaGFyZWQgTWFpbC5SZWFkLlNoYXJlZCBNYWlsLlJlYWRXcml0ZS5TaGFyZWQgTWFpbC5TZW5kLlNoYXJlZCIsImp0aSI6IjQyNTQxYThlMTY2NmY0NWE3MTY3YThjN2ZjNWY0MGQyIn0.CN6qJM0QVBCDVGwuQMnxs7tMVetlvuQaXK46gCo5T5kPXPzQgfFfyiVVe3vbyh6SQ0IRcqHbl8qY_p8p3y3HM4lhONdVtQG3r8PYeVhzXny9HRW9BKWf4nBojOmiDO2uVmgWVnUkWhFAkpQcXOYm2ZlC8emKg0zQ0ZfmFlTgKD2VpFS4FsH-BvC7c2shRRn8ndRQUWGU33qUfEcxqvDxaiZ-yChHPc8r8mZpDKAeX3tQTk2fS4HZDgtYHuhml-Cp3pFkephQBilbv2E_OvzByP5KQMCX7vPwAkJuWaI5qCyz3HXQKbVsYNJHdzTDTzz-eibxdWxQ2nk9jUoVFxDMKg" }

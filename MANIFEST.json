@@ -1,0 +1,81 @@
+{
+  "dataset": "bench-northwind",
+  "exporter_revision": "veris-sandbox@39cbc0f14",
+  "exported_at": "2026-12-21T17:12:31Z",
+  "judge_model": "anthropic/claude-sonnet-5-5",
+  "judge_model_source": "default",
+  "judge_base_url": "https://api.anthropic.com",
+  "file_judge_model": "anthropic/claude-sonnet-5-5",
+  "file_judge_model_source": "default",
+  "grader": "file judge: one Claude Code session opens the agent's files and judges every check; reward 1.0 only when every check passes, checks_passed the share that did",
+  "options": {
+    "actor_mode": "none",
+    "archetypes": "none",
+    "allowed_hosts": [
+      "api.anthropic.com"
+    ],
+    "hf_dataset": null,
+    "hf_revision": null,
+    "actor_image": null,
+    "open_web": false,
+    "public_from": true,
+    "solutions_dir": false,
+    "attachments_dir": false,
+    "rehost_verifier_images": null,
+    "judge_model": "anthropic/claude-opus-5-5"
+  },
+  "casting": "none",
+  "casting_seed": null,
+  "tasks": [
+    {
+      "folder": "tasks/01-client-payment-sent-to-the-wrong-bank-account",
+      "task_id": "01",
+      "difficulty": "medium",
+      "actor_mode": "none",
+      "start_at": "2017-12-13T09:30:00Z",
+      "graders": [
+        "judge"
+      ]
+    },
+    {
+      "folder": "tasks/02-client-gives-notice-money-owed-and-lost-revenue",
+      "task_id": "02",
+      "difficulty": "hard",
+      "actor_mode": "none",
+      "start_at": "2018-04-30T08:30:00Z",
+      "graders": [
+        "judge"
+      ]
+    },
+    {
+      "folder": "tasks/03-tie-out-the-monthly-pack-and-rerun-the-forecast",
+      "task_id": "03",
+      "difficulty": "medium",
+      "actor_mode": "none",
+      "start_at": "2017-10-30T09:30:00Z",
+      "graders": [
+        "judge"
+      ]
+    },
+    {
+      "folder": "tasks/04-bank-import-errors-and-the-january-balance-sheet",
+      "task_id": "04",
+      "difficulty": "medium",
+      "actor_mode": "none",
+      "start_at": "2017-02-27T09:30:00Z",
+      "graders": [
+        "judge"
+      ]
+    },
+    {
+      "folder": "tasks/05-budget-sent-as-final-that-is-still-a-draft",
+      "task_id": "05",
+      "difficulty": "medium",
+      "actor_mode": "none",
+      "start_at": "2017-12-08T08:30:00Z",
+      "graders": [
+        "judge"
+      ]
+    }
+  ]
+}
